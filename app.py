@@ -8,9 +8,6 @@ import io
 import re
 import html
 
-pytesseract.pytesseract.tesseract_cmd = (
-    r"C:\Program Files\Tesseract-OCR\tesseract.exe"
-)
 
 st.set_page_config(
     page_title="Medical Report Simplifier",
