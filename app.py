@@ -24,7 +24,7 @@ st.set_page_config(
 
 
 
-st.title("?? Medical Report Simplifier With Hallocination Checks")
+st.title("🩺 Medical Report Simplifier With Hallucination Checks")
 
 st.subheader(
     "Understand your medical reports in simple language"
@@ -270,7 +270,7 @@ st.markdown(
         margin-bottom: 10px;
     ">
         <h3 style="color: #07566B; margin-top: 0;">
-            ?? Upload Your Medical Report
+            🩺Upload Your Medical Report
         </h3>
         <p style="color: #42616B;">
             Choose a report from your computer to begin.
