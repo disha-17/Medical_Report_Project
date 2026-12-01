@@ -1,4 +1,3 @@
-
 import streamlit as st
 import fitz
 import pytesseract
@@ -7,35 +6,28 @@ from PIL import Image
 import io
 import re
 import html
+from google import genai
+import os
 
 pytesseract.pytesseract.tesseract_cmd = (
     r"C:\Program Files\Tesseract-OCR\tesseract.exe"
 )
+client = genai.Client(api_key=os.getenv("AQ.Ab8RN6JborWVZpJUwcMQtKkSoAnHyF7b-nCYh_efgyQ_e5FP7g"))
+
 
 st.set_page_config(
     page_title="Medical Report Simplifier",
     page_icon="app_icon.png",
     layout="wide"
 )
-st.title("🩺 Medical Report Simplifier With Hallucination Checks")
+
+
+
+
+st.title("?? Medical Report Simplifier With Hallocination Checks")
 
 st.subheader(
     "Understand your medical reports in simple language"
-)
-
-st.markdown(
-    """
-    <h2 style="color:#07566B;">📋 How It Works</h2>
-
-    <p style="color:#07566B; font-size:18px;">
-    1. 📄 Upload your medical report (PDF, DOCX, or Image).<br>
-    2. 🔍 The system extracts text from your report.<br>
-    3. 🩺 Medical terms are identified.<br>
-    4. 📖 Simple explanations are displayed.<br>
-    5. 📥 Download the simplified report.
-    </p>
-    """,
-    unsafe_allow_html=True,
 )
 
 st.markdown(
@@ -165,7 +157,6 @@ st.write(
     "Upload a PDF, Word document, or image to get easy-to-understand "
     "explanations of medical terms."
 )
-
 def simplify_report(text):
     
     explanations = {
@@ -228,32 +219,46 @@ def simplify_report(text):
         "urine protein":
             "Urine protein testing checks whether protein is present in the urine."
     }
-
-
     results = []
-
     for term, explanation in explanations.items():
         if term in text.lower():
             results.append(f"**{term.title()}:** {explanation}")
-
+                    
     if not results:
-        results.append("No known medical terms were found.")
-
+       results.append("No known medical terms were found.")
     return results
-
-
-def check_numbers(original, simplified):
-    original_numbers = re.findall(
-        r"\b\d+(?:\.\d+)?\b", original
-    )
-    simplified_numbers = re.findall(
-        r"\b\d+(?:\.\d+)?\b", simplified
-    )
-
-    return [
-        number for number in simplified_numbers
-        if number not in original_numbers
-    ]
+    
+    def medical_ai_agent(report_text):
+        prompt = f"""
+        You are a medical report simplifier.
+        Your job:
+        1. Explain the report in simple English.
+        2. Explain every important test result.
+        3. Do not invent diseases or treatments.
+        4. If something is not mentioned in the report, say:
+        "Not mentioned in the uploaded report."
+        Medical Report:
+        {report_text}
+        """
+        response = client.models.generate_content(
+            model="gemini-2.5-flash",
+            contents=prompt
+        )
+        
+        return response.text
+        
+    def check_numbers(original, simplified):
+        original_numbers = re.findall(
+            r"\b\d+(?:\.\d+)?\b", original
+        )
+        simplified_numbers = re.findall(
+            r"\b\d+(?:\.\d+)?\b", simplified
+        )
+        return [
+            number for number in simplified_numbers
+            if number not in original_numbers
+        ]
+        
 st.markdown(
     """
     <div style="
@@ -265,7 +270,7 @@ st.markdown(
         margin-bottom: 10px;
     ">
         <h3 style="color: #07566B; margin-top: 0;">
-            📄 Upload Your Medical Report
+            ?? Upload Your Medical Report
         </h3>
         <p style="color: #42616B;">
             Choose a report from your computer to begin.
@@ -286,43 +291,36 @@ uploaded_file = st.file_uploader(
 )
 
 if uploaded_file is not None:
-    st.subheader("📊 Report Summary")
-    st.write(f"**📄 File Name:** {uploaded_file.name}")
-
     if st.button("Simplify Medical Report"):
         try:
-            extracted_text = []
+            # Keep your existing report-processing code here
 
+            extracted_text = []
             file_name = uploaded_file.name.lower()
             file_bytes = uploaded_file.getvalue()
 
-            # ---------------- DOCX ----------------
             if file_name.endswith(".docx"):
                 document = Document(io.BytesIO(file_bytes))
-
-                extracted_text.extend(
-                    p.text
-                    for p in document.paragraphs
+                extracted_text = [
+                    p.text for p in document.paragraphs
                     if p.text.strip()
-                )
-
+                ]
                 for table in document.tables:
                     for row in table.rows:
                         extracted_text.append(
                             " | ".join(cell.text for cell in row.cells)
                         )
 
-            # ---------------- IMAGE ----------------
             elif file_name.endswith((".png", ".jpg", ".jpeg")):
                 image = Image.open(io.BytesIO(file_bytes))
-                extracted_text.append(
+                extracted_text = [
                     pytesseract.image_to_string(image, lang="eng")
-                )
+                ]
 
-            # ---------------- PDF ----------------
             elif file_name.endswith(".pdf"):
-                with fitz.open(stream=file_bytes, filetype="pdf") as pdf:
-
+                with fitz.open(
+                    stream=file_bytes, filetype="pdf"
+                ) as pdf:
                     for page in pdf:
                         page_text = page.get_text().strip()
 
@@ -331,83 +329,51 @@ if uploaded_file is not None:
                                 matrix=fitz.Matrix(2, 2),
                                 alpha=False
                             )
-
                             image = Image.open(
                                 io.BytesIO(pix.tobytes("png"))
                             )
-
                             page_text = pytesseract.image_to_string(
-                                image,
-                                lang="eng"
+                                image, lang="eng"
                             )
 
                         extracted_text.append(page_text)
 
-            # ---------------- Unsupported ----------------
-            else:
-                st.error("Unsupported file format.")
-                st.stop()
-
-            # ---------------- Combine Text ----------------
             original_text = "\n".join(extracted_text).strip()
 
-            word_count = len(original_text.split())
-            st.write(f"**🔤 Words Extracted:** {word_count}")
-
             if not original_text:
-                st.warning("No text could be extracted from this file.")
-
+                st.warning("No text could be read from this file.")
             else:
-                st.subheader("Simplified Explanation")
-
-                explanations = simplify_report(original_text)
-
-                term_count = len(explanations)
-                st.write(f"**🩺 Medical Terms Found:** {term_count}")
-
-                for item in explanations:
-                    st.markdown(item)
-
-                simplified_text = "\n".join(
-                    item.replace("**", "")
-                    for item in explanations
-                )
-
-                st.subheader("Basic Number Check")
-
-                warnings = check_numbers(
-                    original_text,
-                    simplified_text
-                )
-
-                if warnings:
-                    st.warning(
-                        "Numbers not found in original report: "
-                        + ", ".join(warnings)
+                st.subheader("AI Simplified Medical Report")
+                with st.spinner("Analyzing your medical report..."):
+                    simplified_text = medical_ai_agent(original_text)
+                    st.markdown(simplified_text)
+                    st.subheader("Basic Number Check")
+                    warnings = check_numbers(
+                        original_text, simplified_text
                     )
-                else:
-                    st.success(
-                        "No unsupported numbers detected."
-                    )
-
-                st.download_button(
-                    "📥 Download Simplified Report",
-                    data=simplified_text,
-                    file_name="simplified_report.txt",
-                    mime="text/plain"
-                )
-
-                with st.expander("View Original Report Text"):
-                    st.text_area(
-                        "Original Report",
-                        value=original_text,
-                        height=250,
-                        disabled=True
-                    )
-
-                st.caption(
-                    "Educational prototype only. This app does not diagnose medical conditions or guarantee accuracy."
-                )
-
-        except Exception as e:
-            st.error(f"❌ Error: {e}")
+                    if warnings:
+                        st.warning(
+                            "Numbers not found in original report: " + ", ".join(warnings)
+                        )
+                    else:
+                        st.success("No unsupported numbers detected.")
+                        st.download_button(
+                            "Download Simplified Report",
+                            data=simplified_text,
+                            file_name="simplified_report.txt",
+                            mime="text/plain"
+                        )
+                        with st.expander("View Original Report Text"):
+                            st.text_area(
+                                "Original Report",
+                                value=original_text,
+                                height=250,
+                                disabled=True
+                            )
+                            st.caption(
+                                "Educational prototype only. This app does not "
+                                "diagnose medical conditions or guarantee accuracy."
+                            )
+        except Exception as error:
+            st.error("Could not process the file: " + str(error))
+s
