@@ -1,262 +1,413 @@
-"""Flask web application for the Medical Report Simplifier."""
 
-from __future__ import annotations
+import streamlit as st
+import fitz
+import pytesseract
+from docx import Document
+from PIL import Image
+import io
+import re
+import html
 
-import os
-import secrets
-from typing import Any, Dict
-
-from dotenv import load_dotenv
-from flask import (
-    Flask,
-    jsonify,
-    redirect,
-    render_template,
-    request,
-    session,
-    url_for,
+pytesseract.pytesseract.tesseract_cmd = (
+    r"C:\Program Files\Tesseract-OCR\tesseract.exe"
 )
-from werkzeug.security import check_password_hash, generate_password_hash
 
-from simplifier import (
-    DISCLAIMER_TEXT,
-    SUPPORTED_EXTENSIONS,
-    FileExtractionError,
-    PDFExtractionError,
-    VERIFICATION_LIMITATION_TEXT,
-    extract_text_from_report_file,
-    get_ai_configuration,
-    simplify_report,
+st.set_page_config(
+    page_title="Medical Report Simplifier",
+    page_icon="app_icon.png",
+    layout="wide"
 )
-from simplifier.pdf_extractor import MAX_PDF_BYTES
-from simplifier.samples import list_sample_reports
+st.title("🩺 Medical Report Simplifier With Hallucination Checks")
 
-load_dotenv()
+st.subheader(
+    "Understand your medical reports in simple language"
+)
 
-MAX_REPORT_CHARS = 30000
+st.markdown(
+    """
+    <h2 style="color:#07566B;">📋 How It Works</h2>
+
+    <p style="color:#07566B; font-size:18px;">
+    1. 📄 Upload your medical report (PDF, DOCX, or Image).<br>
+    2. 🔍 The system extracts text from your report.<br>
+    3. 🩺 Medical terms are identified.<br>
+    4. 📖 Simple explanations are displayed.<br>
+    5. 📥 Download the simplified report.
+    </p>
+    """,
+    unsafe_allow_html=True,
+)
+
+st.markdown(
+    """
+    Welcome! Upload your medical report to understand
+    medical terms and results in simple language.
+    """
+)
+
+st.markdown(
+    """
+    <style>
+    /* Main website background */
+    .stApp {
+        background: linear-gradient(
+            135deg, #D9F0F7 0%, #EEF8FC 55%, #D5EAF3 100%
+        );
+    }
+
+    /* Main content area */
+    .block-container {
+        padding-top: 2rem;
+        padding-bottom: 2rem;
+    }
+
+    /* Main heading */
+    h1 {
+        color: #07566B !important;
+        font-weight: 800 !important;
+    }
+
+    /* Other headings */
+    h2, h3 {
+        color: #087E8B !important;
+    }
+
+    /* Normal text */
+    .stMarkdown p {
+        color: #244653;
+    }
+
+    
+    /* Success message - matching blue theme */
+    div[data-testid="stAlert"][data-st-alert-type="success"] {
+        background-color: #D9F0F7 !important;
+        border: 1px solid #70B6CA !important;
+        border-radius: 10px !important;
+    }
+
+    div[data-testid="stAlert"][data-st-alert-type="success"] p {
+        color: #07566B !important;
+        -webkit-text-fill-color: #07566B !important;
+        font-weight: 600 !important;
+    }
+
+    /* File upload area */
+    div[data-testid="stFileUploader"] {
+        background-color: #FFFFFF;
+        border: 2px dashed #168A9B;
+        border-radius: 16px;
+        padding: 20px;
+    }
+
+   
+    /* Download button */
+    .stDownloadButton > button {
+        background-color: #087E8B !important;
+        color: white !important;
+        border-radius: 10px !important;
+        border: none !important;
+        padding: 0.5rem 1.2rem !important;
+    }
+
+    .stDownloadButton > button:hover {
+        background-color: #07566B !important;
+        color: white !important;
+        border: 1px solid #07566B !important;
+    }
 
 
-def create_app(test_config: Dict[str, Any] | None = None) -> Flask:
-    """Application factory for the Medical Report Simplifier Flask app."""
-    app = Flask(__name__)
+    /* Original medical report text box */
+    div[data-testid="stTextArea"] textarea {
+        background-color: #E8F5FA !important;
+        color: #164E63 !important;
+        border: 2px solid #70B6CA !important;
+        border-radius: 10px !important;
+        font-size: 16px !important;
+        line-height: 1.7 !important;
+    }
 
-    secret_key = os.environ.get("FLASK_SECRET_KEY", "").strip()
-    if not secret_key:
-        secret_key = secrets.token_hex(32)
+   
+    /* Fix original report text visibility */
+    div[data-testid="stTextArea"] textarea {
+        background-color: #E8F5FA !important;
+        color: #164E63 !important;
+        -webkit-text-fill-color: #164E63 !important;
+        border: 2px solid #70B6CA !important;
+        border-radius: 10px !important;
+        font-size: 16px !important;
+    }
 
-    demo_username = os.environ.get("DEMO_USERNAME", "demo").strip() or "demo"
-    demo_password = os.environ.get("DEMO_PASSWORD", "demo1234").strip() or "demo1234"
 
-    app.config.update(
-        SECRET_KEY=secret_key,
-        MAX_CONTENT_LENGTH=MAX_PDF_BYTES + 256 * 1024,
-        SESSION_COOKIE_HTTPONLY=True,
-        SESSION_COOKIE_SAMESITE="Lax",
-        DEMO_USERNAME=demo_username,
-        DEMO_PASSWORD_HASH=generate_password_hash(demo_password),
+   
+    /* Expander background and heading */
+    div[data-testid="stExpander"] {
+        background-color: #EAF6FB !important;
+        border: 1px solid #70B6CA !important;
+        border-radius: 12px !important;
+    }
+
+    div[data-testid="stExpander"] summary,
+    div[data-testid="stExpander"] summary p,
+    div[data-testid="stExpander"] summary span {
+        background-color: #EAF6FB !important;
+        color: #07566B !important;
+        -webkit-text-fill-color: #07566B !important;
+        font-weight: bold !important;
+    }
+
+
+    </style>
+    """,
+    unsafe_allow_html=True
+)
+
+st.write(
+    "Upload a PDF, Word document, or image to get easy-to-understand "
+    "explanations of medical terms."
+)
+
+def simplify_report(text):
+    
+    explanations = {
+        "hemoglobin":
+            "Hemoglobin is a protein in red blood cells that carries oxygen.",
+        "platelet count":
+            "Platelets help blood clot and stop bleeding.",
+        "white blood cell count":
+            "White blood cells help the body fight infections.",
+        "reference range":
+            "A reference range shows values commonly expected by the laboratory.",
+        "red blood cell count":
+            "Red blood cells carry oxygen from the lungs to the body.",
+        "hematocrit":
+            "Hematocrit is the percentage of blood made up of red blood cells.",
+        "white blood cells":
+            "White blood cells help protect the body against infections.",
+        "blood glucose":
+            "Blood glucose is the amount of sugar in your blood.",
+        "fasting glucose":
+            "Fasting glucose measures blood sugar after not eating for a period.",
+        "cholesterol":
+            "Cholesterol is a fatty substance in the blood that the body needs in limited amounts.",
+        "triglycerides":
+            "Triglycerides are a type of fat found in the blood.",
+        "creatinine":
+            "Creatinine is a waste product that the kidneys help remove from the blood.",
+        "urea":
+            "Urea is a waste product removed from the blood by the kidneys.",
+        "sodium":
+            "Sodium is a mineral that helps control fluid balance and nerve function.",
+        "potassium":
+            "Potassium is a mineral important for muscles, nerves, and heart function.",
+        "calcium":
+            "Calcium helps keep bones and teeth strong and supports muscle function.",
+        "vitamin d":
+            "Vitamin D helps the body absorb calcium and supports bone health.",
+        "vitamin b12":
+            "Vitamin B12 helps the body make red blood cells and maintain nerve function.",
+        "tsh":
+            "TSH is a hormone test used to help assess thyroid function.",
+        "heart rate":
+            "Heart rate is the number of times your heart beats per minute.",
+        "blood pressure":
+            "Blood pressure measures the force of blood against artery walls.",
+        "oxygen saturation":
+            "Oxygen saturation estimates how much oxygen the blood is carrying.",
+        "hba1c":
+            "HbA1c estimates average blood sugar over roughly the past 2–3 months.",
+        "bilirubin":
+            "Bilirubin is a yellow substance produced when red blood cells break down.",
+        "albumin":
+            "Albumin is a protein in the blood that helps maintain fluid balance.",
+        "alt":
+            "ALT is an enzyme often checked when assessing liver health.",
+        "ast":
+            "AST is an enzyme that may be measured when assessing liver or other tissue health.",
+        "uric acid":
+            "Uric acid is a waste product formed when the body breaks down purines.",
+        "urine protein":
+            "Urine protein testing checks whether protein is present in the urine."
+    }
+
+
+    results = []
+
+    for term, explanation in explanations.items():
+        if term in text.lower():
+            results.append(f"**{term.title()}:** {explanation}")
+
+    if not results:
+        results.append("No known medical terms were found.")
+
+    return results
+
+
+def check_numbers(original, simplified):
+    original_numbers = re.findall(
+        r"\b\d+(?:\.\d+)?\b", original
+    )
+    simplified_numbers = re.findall(
+        r"\b\d+(?:\.\d+)?\b", simplified
     )
 
-    if test_config:
-        app.config.update(test_config)
+    return [
+        number for number in simplified_numbers
+        if number not in original_numbers
+    ]
+st.markdown(
+    """
+    <div style="
+        background-color: #FFFFFF;
+        border: 2px solid #168A9B;
+        border-radius: 16px;
+        padding: 22px;
+        margin-top: 20px;
+        margin-bottom: 10px;
+    ">
+        <h3 style="color: #07566B; margin-top: 0;">
+            📄 Upload Your Medical Report
+        </h3>
+        <p style="color: #42616B;">
+            Choose a report from your computer to begin.
+        </p>
+        <p style="color: #087E8B; font-size: 14px;">
+            Supported formats: PDF, DOCX, PNG, JPG and JPEG
+        </p>
+    </div>
+    """,
+    unsafe_allow_html=True
+)
 
-    def _get_csrf_token() -> str:
-        token = session.get("csrf_token")
-        if not token:
-            token = secrets.token_urlsafe(24)
-            session["csrf_token"] = token
-        return token
+uploaded_file = st.file_uploader(
+    "Choose a file from your device",
+    type=["pdf", "docx", "png", "jpg", "jpeg"],
+    help="Upload a readable medical report to get a simple explanation.",
+    key="medical_report_upload"
+)
 
-    def _is_authenticated_or_guest() -> bool:
-        return bool(session.get("user") or session.get("guest"))
+if uploaded_file is not None:
+    st.subheader("📊 Report Summary")
+    st.write(f"**📄 File Name:** {uploaded_file.name}")
 
-    @app.context_processor
-    def inject_globals() -> Dict[str, Any]:
-        return {
-            "disclaimer_text": DISCLAIMER_TEXT,
-            "verification_limitation_text": VERIFICATION_LIMITATION_TEXT,
-            "current_user": session.get("user"),
-            "is_guest": bool(session.get("guest")),
-            "csrf_token": _get_csrf_token(),
-        }
-
-    @app.route("/", methods=["GET"])
-    def index():
-        if not _is_authenticated_or_guest():
-            return redirect(url_for("login"))
-
-        ai_config = get_ai_configuration()
-        samples = list_sample_reports()
-        return render_template(
-            "index.html",
-            ai_config=ai_config,
-            samples=samples,
-            supported_extensions=SUPPORTED_EXTENSIONS,
-        )
-
-    @app.route("/login", methods=["GET", "POST"])
-    def login():
-        if request.method == "GET":
-            return render_template(
-                "login.html",
-                error=None,
-                username="",
-                demo_username=app.config["DEMO_USERNAME"],
-            )
-
-        form_token = request.form.get("csrf_token", "")
-        session_token = session.get("csrf_token", "")
-        if not session_token or not secrets.compare_digest(form_token, session_token):
-            return (
-                render_template(
-                    "login.html",
-                    error="Your session expired. Please submit the login form again.",
-                    username=request.form.get("username", ""),
-                    demo_username=app.config["DEMO_USERNAME"],
-                ),
-                400,
-            )
-
-        action = request.form.get("action", "signin")
-        if action == "guest":
-            session.pop("user", None)
-            session["guest"] = True
-            return redirect(url_for("index"))
-
-        username = (request.form.get("username") or "").strip()
-        password = request.form.get("password") or ""
-
-        if not username or not password:
-            return (
-                render_template(
-                    "login.html",
-                    error="Please enter both a username and password, or continue in Guest Demo Mode.",
-                    username=username,
-                    demo_username=app.config["DEMO_USERNAME"],
-                ),
-                400,
-            )
-
-        valid_user = secrets.compare_digest(username.lower(), app.config["DEMO_USERNAME"].lower())
-        valid_password = check_password_hash(app.config["DEMO_PASSWORD_HASH"], password)
-
-        if not (valid_user and valid_password):
-            return (
-                render_template(
-                    "login.html",
-                    error="Invalid username or password. Check the demo credentials below or use Guest Demo Mode.",
-                    username=username,
-                    demo_username=app.config["DEMO_USERNAME"],
-                ),
-                401,
-            )
-
-        session["user"] = app.config["DEMO_USERNAME"]
-        session["guest"] = False
-        return redirect(url_for("index"))
-
-    @app.route("/logout", methods=["GET", "POST"])
-    def logout():
-        session.clear()
-        return redirect(url_for("login"))
-
-    @app.route("/api/samples", methods=["GET"])
-    def api_samples():
-        return jsonify({"samples": list_sample_reports()})
-
-    @app.route("/api/config", methods=["GET"])
-    def api_config():
-        return jsonify(get_ai_configuration())
-
-    @app.route("/api/simplify", methods=["POST"])
-    def api_simplify():
-        report_text = ""
-        reading_level = "everyday"
-        use_external_ai = False
-        source_type = "text"
-
-        if request.content_type and "multipart/form-data" in request.content_type:
-            reading_level = (request.form.get("reading_level") or "everyday").strip()
-            use_external_ai = request.form.get("use_external_ai", "false").lower() == "true"
-            uploaded_file = request.files.get("report_file") or request.files.get("report_pdf")
-            pasted_text = (request.form.get("report_text") or "").strip()
-
-            if uploaded_file and uploaded_file.filename:
-                try:
-                    file_bytes = uploaded_file.read()
-                    report_text, source_type = extract_text_from_report_file(
-                        file_bytes=file_bytes,
-                        filename=uploaded_file.filename,
-                    )
-                except (PDFExtractionError, FileExtractionError) as exc:
-                    return jsonify({"error": str(exc)}), 400
-            else:
-                report_text = pasted_text
-        else:
-            data = request.get_json(silent=True)
-            if not isinstance(data, dict):
-                return (
-                    jsonify(
-                        {
-                            "error": "Invalid request format. Send JSON or multipart form data."
-                        }
-                    ),
-                    400,
-                )
-            report_text = str(data.get("report_text") or "").strip()
-            reading_level = str(data.get("reading_level") or "everyday").strip()
-            use_external_ai = bool(data.get("use_external_ai", False))
-
-        if not report_text:
-            return (
-                jsonify(
-                    {
-                        "error": "Please paste a medical report or upload a supported report file before simplifying."
-                    }
-                ),
-                400,
-            )
-
-        if len(report_text) > MAX_REPORT_CHARS:
-            return (
-                jsonify(
-                    {
-                        "error": f"Report text exceeds the {MAX_REPORT_CHARS:,}-character limit. Please trim extra pages and try again."
-                    }
-                ),
-                400,
-            )
-
+    if st.button("Simplify Medical Report"):
         try:
-            result = simplify_report(
-                report_text=report_text,
-                reading_level=reading_level,
-                use_external_ai=use_external_ai,
-            )
-        except ValueError as exc:
-            return jsonify({"error": str(exc)}), 400
-        except RuntimeError as exc:
-            return jsonify({"error": str(exc)}), 502
+            extracted_text = []
 
-        result["source_type"] = source_type
-        if source_type != "text":
-            result["extracted_text"] = report_text
-        return jsonify(result), 200
+            file_name = uploaded_file.name.lower()
+            file_bytes = uploaded_file.getvalue()
 
-    @app.errorhandler(413)
-    def payload_too_large(_error):
-        return (
-            jsonify(
-                {
-                    "error": "The uploaded file is too large. Please keep files under 5 MB."
-                }
-            ),
-            413,
-        )
+            # ---------------- DOCX ----------------
+            if file_name.endswith(".docx"):
+                document = Document(io.BytesIO(file_bytes))
 
-    return app
+                extracted_text.extend(
+                    p.text
+                    for p in document.paragraphs
+                    if p.text.strip()
+                )
 
+                for table in document.tables:
+                    for row in table.rows:
+                        extracted_text.append(
+                            " | ".join(cell.text for cell in row.cells)
+                        )
 
-app = create_app()
+            # ---------------- IMAGE ----------------
+            elif file_name.endswith((".png", ".jpg", ".jpeg")):
+                image = Image.open(io.BytesIO(file_bytes))
+                extracted_text.append(
+                    pytesseract.image_to_string(image, lang="eng")
+                )
 
-if __name__ == "__main__":
-    app.run(host="127.0.0.1", port=5000, debug=False)
+            # ---------------- PDF ----------------
+            elif file_name.endswith(".pdf"):
+                with fitz.open(stream=file_bytes, filetype="pdf") as pdf:
+
+                    for page in pdf:
+                        page_text = page.get_text().strip()
+
+                        if not page_text:
+                            pix = page.get_pixmap(
+                                matrix=fitz.Matrix(2, 2),
+                                alpha=False
+                            )
+
+                            image = Image.open(
+                                io.BytesIO(pix.tobytes("png"))
+                            )
+
+                            page_text = pytesseract.image_to_string(
+                                image,
+                                lang="eng"
+                            )
+
+                        extracted_text.append(page_text)
+
+            # ---------------- Unsupported ----------------
+            else:
+                st.error("Unsupported file format.")
+                st.stop()
+
+            # ---------------- Combine Text ----------------
+            original_text = "\n".join(extracted_text).strip()
+
+            word_count = len(original_text.split())
+            st.write(f"**🔤 Words Extracted:** {word_count}")
+
+            if not original_text:
+                st.warning("No text could be extracted from this file.")
+
+            else:
+                st.subheader("Simplified Explanation")
+
+                explanations = simplify_report(original_text)
+
+                term_count = len(explanations)
+                st.write(f"**🩺 Medical Terms Found:** {term_count}")
+
+                for item in explanations:
+                    st.markdown(item)
+
+                simplified_text = "\n".join(
+                    item.replace("**", "")
+                    for item in explanations
+                )
+
+                st.subheader("Basic Number Check")
+
+                warnings = check_numbers(
+                    original_text,
+                    simplified_text
+                )
+
+                if warnings:
+                    st.warning(
+                        "Numbers not found in original report: "
+                        + ", ".join(warnings)
+                    )
+                else:
+                    st.success(
+                        "No unsupported numbers detected."
+                    )
+
+                st.download_button(
+                    "📥 Download Simplified Report",
+                    data=simplified_text,
+                    file_name="simplified_report.txt",
+                    mime="text/plain"
+                )
+
+                with st.expander("View Original Report Text"):
+                    st.text_area(
+                        "Original Report",
+                        value=original_text,
+                        height=250,
+                        disabled=True
+                    )
+
+                st.caption(
+                    "Educational prototype only. This app does not diagnose medical conditions or guarantee accuracy."
+                )
+
+        except Exception as e:
+            st.error(f"❌ Error: {e}")
