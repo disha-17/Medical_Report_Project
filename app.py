@@ -348,6 +348,7 @@ if uploaded_file is not None:
             # ---------------- Combine Text ----------------
             original_text = "\n".join(extracted_text).strip()
             report_type, confidence = detect_report_type(original_text)
+            body_part = detect_body_part(original_text)
             st.subheader("📋 Report Analysis")
             st.success(f"Detected Report Type: {report_type}")
             st.info(f"Confidence: {confidence}%")
