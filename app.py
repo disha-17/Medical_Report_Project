@@ -7,8 +7,7 @@ from PIL import Image
 import io
 import re
 import html
-from report_detector import detect_report_type
-
+from report_detector import detect_report_type, detect_body_part
 
 st.set_page_config(
     page_title="Medical Report Simplifier",
