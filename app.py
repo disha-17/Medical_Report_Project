@@ -7,6 +7,7 @@ from PIL import Image
 import io
 import re
 import html
+from report_detector import detect_report_type
 
 
 st.set_page_config(
