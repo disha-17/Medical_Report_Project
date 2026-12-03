@@ -350,8 +350,15 @@ if uploaded_file is not None:
             report_type, confidence = detect_report_type(original_text)
             body_part = detect_body_part(original_text)
             st.subheader("📋 Report Analysis")
-            st.success(f"Detected Report Type: {report_type}")
-            st.info(f"Confidence: {confidence}%")
+            # Display a professional report name
+    if report_type in ["X-ray", "MRI", "CT Scan"]:
+        if body_part != "Unknown":
+            st.success(f"🩺 Detected Report: {body_part} {report_type}")
+        else:
+            st.success(f"🩺 Detected Report: {report_type}")
+        else:
+            st.success(f"🩺 Detected Report: {report_type}")
+            st.info(f"Confidence Score: {confidence}%")
             word_count = len(original_text.split())
             st.write(f"**🔤 Words Extracted:** {word_count}")
             if not original_text:
