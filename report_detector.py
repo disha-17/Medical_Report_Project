@@ -72,3 +72,27 @@ REPORT_TYPES = {
         "computed tomography"
     ]
 }
+def detect_report_type(text):
+    text = text.lower()
+
+    scores = {}
+
+    for report_type, keywords in REPORT_TYPES.items():
+        score = 0
+
+        for keyword in keywords:
+            if keyword.lower() in text:
+                score += 1
+
+        scores[report_type] = score
+
+    best_report = max(scores, key=scores.get)
+    best_score = scores[best_report]
+
+    if best_score == 0:
+        return "Unknown Report", 0
+
+    total_keywords = len(REPORT_TYPES[best_report])
+    confidence = int((best_score / total_keywords) * 100)
+
+    return best_report, confidence
