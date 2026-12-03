@@ -348,13 +348,14 @@ if uploaded_file is not None:
 
             # ---------------- Combine Text ----------------
             original_text = "\n".join(extracted_text).strip()
-
+            report_type, confidence = detect_report_type(original_text)
+            st.subheader("📋 Report Analysis")
+            st.success(f"Detected Report Type: {report_type}")
+            st.info(f"Confidence: {confidence}%")
             word_count = len(original_text.split())
             st.write(f"**🔤 Words Extracted:** {word_count}")
-
             if not original_text:
                 st.warning("No text could be extracted from this file.")
-
             else:
                 st.subheader("Simplified Explanation")
 
