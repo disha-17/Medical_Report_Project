@@ -96,3 +96,71 @@ def detect_report_type(text):
     confidence = int((best_score / total_keywords) * 100)
 
     return best_report, confidence
+
+
+BODY_PARTS = {
+    "Chest": [
+        "chest",
+        "lungs",
+        "lung",
+        "pleural",
+        "thorax"
+    ],
+
+    "Brain": [
+        "brain",
+        "cerebrum",
+        "cerebellum",
+        "skull"
+    ],
+
+    "Knee": [
+        "knee",
+        "patella",
+        "femur",
+        "tibia"
+    ],
+
+    "Spine": [
+        "spine",
+        "vertebra",
+        "lumbar",
+        "cervical",
+        "thoracic"
+    ],
+
+    "Shoulder": [
+        "shoulder",
+        "clavicle",
+        "scapula"
+    ],
+
+    "Hand": [
+        "hand",
+        "finger",
+        "metacarpal"
+    ],
+
+    "Foot": [
+        "foot",
+        "ankle",
+        "toe",
+        "calcaneus"
+    ],
+
+    "Kidney": [
+        "kidney",
+        "renal",
+        "ureter",
+        "bladder"
+    ]
+}
+def detect_body_part(text):
+    text = text.lower()
+
+    for body_part, keywords in BODY_PARTS.items():
+        for keyword in keywords:
+            if keyword in text:
+                return body_part
+
+    return "Unknown"
