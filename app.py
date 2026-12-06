@@ -374,7 +374,7 @@ if uploaded_file is not None:
                     explanations = simplify_report(original_text)
                     term_count = len(explanations)
                     st.write(f"**🩺 Medical Terms Found:** {term_count}")
-                    for item in explanations:
+                    for item in explanation:
                         st.markdown(item)
                         simplified_text = "\n".join(
                             item.replace("**", "")
@@ -391,9 +391,7 @@ if uploaded_file is not None:
                                 + ", ".join(warnings)
                             )
                         else:
-                            st.success(
-                                "No unsupported numbers detected."
-                            )
+                            st.success("No unsupported numbers detected.")
                             st.download_button(
                                 "📥 Download Simplified Report",
                                 data=simplified_text,
