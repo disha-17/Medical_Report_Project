@@ -398,7 +398,8 @@ if uploaded_file is not None:
                                 "📥 Download Simplified Report",
                                 data=simplified_text,
                                 file_name="simplified_report.txt",
-                                mime="text/plain"
+                                mime="text/plain",
+                                key="download_report_btn"
                             )
                             with st.expander("View Original Report Text"):
                                 st.text_area(
