@@ -10,20 +10,21 @@ import html
 from report_detector import detect_report_type, detect_body_part
 from report_status import check_report_status
 from translations import UI_TEXT, TERM_EXPLANATIONS
-language = st.sidebar.selectbox(
-    UI_TEXT["English"]["select_lang"],
-    list(UI_TEXT.keys())
-)
+
 st.set_page_config(
     page_title="Medical Report Simplifier",
     page_icon="app_icon.png",
     layout="wide"
 )
-st.title("🩺 Medical Report Simplifier With Hallucination Checks")
-
-st.subheader(
-    "Understand your medical reports in simple language"
+language = st.sidebar.selectbox(
+    UI_TEXT["English"]["select_lang"],
+    list(UI_TEXT.keys())
 )
+
+TEXT = UI_TEXT[language]
+
+st.title("🩺 " + TEXT["title"])
+st.write(TEXT["subtitle"])
 
 st.markdown(
     """
