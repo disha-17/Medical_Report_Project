@@ -9,8 +9,7 @@ import re
 import html
 from report_detector import detect_report_type, detect_body_part
 from report_status import check_report_status
-from translations import UI_TEXT, TERM_EXPLANATIONS
-
+from translations.translations import UI_TEXT, TERM_EXPLANATIONS
 st.set_page_config(
     page_title="Medical Report Simplifier",
     page_icon="app_icon.png",
