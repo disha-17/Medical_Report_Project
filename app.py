@@ -9,12 +9,12 @@ import re
 import html
 from report_detector import detect_report_type, detect_body_part
 from report_status import check_report_status
+from .translations import UI_TEXT, TERM_EXPLANATIONS
+from pathlib import Path
+import sys
+
+sys.path.append(str(Path(__file__).resolve().parent))
 from translations import UI_TEXT, TERM_EXPLANATIONS
-selected_lang = st.sidebar.selectbox(
-    "🌐 Language / भाषा / ಭಾಷೆ",
-    list(UI_TEXT.keys())
-)
-t = UI_TEXT[selected_lang]
 st.set_page_config(
     page_title="Medical Report Simplifier",
     page_icon="app_icon.png",
