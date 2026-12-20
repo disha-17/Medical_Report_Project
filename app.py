@@ -255,10 +255,19 @@ if "extracted_report_text" in st.session_state:
             key="download_report_lang_btn",
         )
         # Button 2: English version (different text + different key)
-    st.download_button(
-        "📥 Download English Copy",
-        data=english_simplified_text,
-        file_name="simplified_report_english.txt",
-        mime="text/plain",
-        key="download_report_en_btn",
-    )
+english_explanations, english_count = simplify_report(edited_text, "English")
+english_simplified_text = "\n".join(
+    [
+        f"Simplified Medical Report (English)",
+        f"Medical Terms Found: {english_count}",
+        "",
+        *[item.replace("**", "") for item in english_explanations],
+    ]
+)
+st.download_button(
+    "📥 Download English Copy",
+    data=english_simplified_text,
+    file_name="simplified_report_english.txt",
+    mime="text/plain",
+    key="download_report_en_btn",
+)
