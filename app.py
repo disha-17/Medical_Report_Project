@@ -215,10 +215,41 @@ if "extracted_report_text" in st.session_state:
                 st.warning("Numbers not in original report: " + ", ".join(warnings))
             else:
                 st.success("No unsupported numbers detected.")
+                
+                report_heading = TEXT.get("simplified_report_heading", "Simplified Medical Report")
+                terms_label = TEXT.get("terms_found_label", "Medical Terms Found")
+                report_lines = 
+                f"{report_heading} ({language})",
+                f"{terms_label}: {term_count}",
+                "",
+                ]
+                for item in explanations:
+                    report_lines.append(item.replace("**", ""))
+                    
+                    if enable_demo_hallucination:
+                        report_lines.append("")
+                        report_lines.append(
+                            TEXT.get(
+                                "demo_hallucination_note",
+                                "[DEMO ONLY] Simulated extra note: verify values with a doctor.",
+                            )
+                        )
+                        simplified_text = "\n".join(report_lines)
+                        
+                        # Button 1: Selected language
+    st.download_button(
+        TEXT.get("download_btn", "📥 Download Simplified Report"),
+        data=simplified_text,
+        file_name=f"simplified_report_{language.lower()}.txt",
+        mime="text/plain",
+        key="download_report_lang_btn",
+    )
 
-            st.download_button(
-                "📥 Download Simplified Report",
-                data=simplified_text,
-                file_name="simplified_report.txt",
-                mime="text/plain",
-            )
+# Button 2: English version (different text + different key)
+st.download_button(
+    "📥 Download English Copy",
+    data=english_simplified_text,
+    file_name="simplified_report_english.txt",
+    mime="text/plain",
+    key="download_report_en_btn",
+)
