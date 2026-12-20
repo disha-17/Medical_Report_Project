@@ -11,7 +11,7 @@ from report_status import check_report_status
 from translations.translations import TERM_EXPLANATIONS, UI_TEXT
 
 st.set_page_config(
-    page_title="Medical Report Simplifier With Hallucination Checks",
+    page_title="Medical Report Simplifier with Hallucination Checks",
     page_icon="app_icon.png",
     layout="wide",
 )
