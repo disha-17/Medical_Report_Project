@@ -204,21 +204,21 @@ if "extracted_report_text" in st.session_state:
             st.write(f"**🩺 Medical Terms Found:** {term_count}")
             for item in explanations:
                 
-            st.markdown(item)
-            simplified_text = "\n".join(item.replace("**", "") for item in explanations)
-            if enable_demo_hallucination:
-                simplified_text += "\n[DEMO ONLY] Simulated extra note: verify values with a doctor."
-                warnings = check_numbers(edited_text, simplified_text)
-                st.subheader("Basic Number Check")
-                if warnings:
-                    st.warning("Numbers not in original report: " + ", ".join(warnings))
-                else:
-                    st.success("No unsupported numbers detected.")
-                    report_heading = TEXT.get("simplified_report_heading", "Simplified Medical Report")
-                    terms_label = TEXT.get("terms_found_label", "Medical Terms Found")
-                    report_lines = [
-                        f"{report_heading} ({language})",
-                        f"{terms_label}: {term_count}",
+                st.markdown(item)
+                simplified_text = "\n".join(item.replace("**", "") for item in explanations)
+                if enable_demo_hallucination:
+                    simplified_text += "\n[DEMO ONLY] Simulated extra note: verify values with a doctor."
+                    warnings = check_numbers(edited_text, simplified_text)
+                    st.subheader("Basic Number Check")
+                    if warnings:
+                        st.warning("Numbers not in original report: " + ", ".join(warnings))
+                    else:
+                        st.success("No unsupported numbers detected.")
+                        report_heading = TEXT.get("simplified_report_heading", "Simplified Medical Report")
+                        terms_label = TEXT.get("terms_found_label", "Medical Terms Found")
+                        report_lines = [
+                            f"{report_heading} ({language})",
+                            f"{terms_label}: {term_count}",
                         "",
                     ]
                     for item in explanations:
