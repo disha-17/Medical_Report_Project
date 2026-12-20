@@ -83,7 +83,7 @@ h2, h3 {
     color: #087E8B !important;
 }
 .stMarkdown p {
-    color: #244653;
+    color: #123542;
 }
 div[data-testid="stFileUploader"] {
     background: #FFFFFF;
@@ -114,12 +114,27 @@ div[data-testid="stFileUploaderDropzone"] button,
     box-shadow: 0 6px 16px rgba(8, 126, 139, 0.25);
 }
 .panel-card {
-    background: rgba(255, 255, 255, 0.92);
-    border: 1px solid #C5E2EC;
+    background: #FFFFFF !important;
+    border: 1.5px solid #9BD0DF !important;
     border-radius: 18px;
-    padding: 18px 20px;
-    box-shadow: 0 8px 24px rgba(7, 86, 107, 0.07);
+    padding: 18px 22px;
+    box-shadow: 0 8px 24px rgba(7, 86, 107, 0.08);
     margin-bottom: 16px;
+    color: #123542 !important;
+    font-size: 1rem;
+    line-height: 1.7;
+}
+.panel-card,
+.panel-card * {
+    color: #123542 !important;
+    -webkit-text-fill-color: #123542 !important;
+    opacity: 1 !important;
+}
+.panel-card strong,
+.panel-card b {
+    color: #07566B !important;
+    -webkit-text-fill-color: #07566B !important;
+    font-weight: 700 !important;
 }
 .panel-card:empty {
     display: none !important;
@@ -129,7 +144,8 @@ div[data-testid="stFileUploaderDropzone"] button,
     font-weight: 700;
     letter-spacing: 0.06em;
     text-transform: uppercase;
-    color: #087E8B;
+    color: #087E8B !important;
+    -webkit-text-fill-color: #087E8B !important;
     margin-bottom: 10px;
 }
 div[data-testid="stTextArea"] textarea {
@@ -147,8 +163,8 @@ div[data-testid="stExpander"] {
     border-radius: 12px !important;
 }
 div[data-testid="stMetric"] {
-    background: rgba(255, 255, 255, 0.94);
-    border: 1px solid #C5E2EC;
+    background: #FFFFFF !important;
+    border: 1.5px solid #9BD0DF !important;
     border-radius: 14px;
     padding: 14px 16px;
     box-shadow: 0 6px 18px rgba(7, 86, 107, 0.06);
