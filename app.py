@@ -136,7 +136,6 @@ def extract_text_from_upload(uploaded_file) -> str:
 
 
 def simplify_report(text: str, lang: str) -> tuple[list[str], int]:
-    lang_terms = TERM_EXPLANATIONS.get(lang, {}) if isinstance(TERM_EXPLANATIONS, dict) else {}
     lower_text = text.lower()
     results = []
     match_count = 0
@@ -145,13 +144,14 @@ def simplify_report(text: str, lang: str) -> tuple[list[str], int]:
         pattern = r"\b" + re.escape(term) + r"\b"
         if re.search(pattern, lower_text):
             match_count += 1
-            exp = lang_terms.get(term) or default_exp
+            term_map = TERM_EXPLANATIONS.get(term, {}) if isinstance(TERM_EXPLANATIONS, dict) else {}
+            exp = term_map.get(lang) or term_map.get("English") or default_exp
             results.append(f"**{term.title()}:** {exp}")
 
     if not results:
         no_match_msg = UI_TEXT.get(lang, {}).get(
             "no_terms_found",
-            "No known medical terms were found.",
+            "No matching medical terms were found in the uploaded report.",
         )
         results.append(no_match_msg)
 
