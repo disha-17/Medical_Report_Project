@@ -59,5 +59,20 @@ TERM_EXPLANATIONS = {
         "Hindi (हिंदी)": "ग्लूकोज (रक्त शर्करा) आपके शरीर की कोशिकाओं के लिए ऊर्जा का मुख्य स्रोत है।",
         "Kannada (ಕನ್ನಡ)": "ಗ್ಲೂಕೋಸ್ (ರಕ್ತದ ಸಕ್ಕರೆ) ನಿಮ್ಮ ದೇಹದ ಜೀವಕೋಶಗಳಿಗೆ ಶಕ್ತಿಯ ಮುಖ್ಯ ಮೂಲವಾಗಿದೆ."
     }
+     "cholesterol": {
+        "English": "Cholesterol is a fatty substance in the blood that the body needs in limited amounts.",
+        "Hindi (हिंदी)": "कोलेस्ट्रॉल रक्त में पाया जाने वाला वसा जैसा पदार्थ है, जिसकी शरीर को सीमित मात्रा में ज़रूरत होती है।",
+        "Kannada (ಕನ್ನಡ)": "ಕೊಲೆಸ್ಟ್ರಾಲ್ ರಕ್ತದಲ್ಲಿರುವ ಕೊಬ್ಬಿನ ಅಂಶವಾಗಿದ್ದು, ದೇಹಕ್ಕೆ ಸೀಮಿತ ಪ್ರಮಾಣದಲ್ಲಿ ಅಗತ್ಯವಿದೆ."
+    },
+    "triglycerides": {
+        "English": "Triglycerides are a type of fat found in the blood.",
+        "Hindi (हिंदी)": "ट्राइग्लिसराइड्स रक्त में पाए जाने वाले एक प्रकार के वसा (फैट) हैं।",
+        "Kannada (ಕನ್ನಡ)": "ಟ್ರೈಗ್ಲಿಸರೈಡ್‌ಗಳು ರಕ್ತದಲ್ಲಿ ಕಂಡುಬರುವ ಒಂದು ರೀತಿಯ ಕೊಬ್ಬು."
+    },
+    "vitamin d": {
+        "English": "Vitamin D helps the body absorb calcium and supports bone health.",
+        "Hindi (हिंदी)": "विटामिन D शरीर को कैल्शियम सोखने में मदद करता है और हड्डियों को स्वस्थ रखता है।",
+        "Kannada (ಕನ್ನಡ)": "ವಿಟಮಿನ್ D ದೇಹವು ಕ್ಯಾಲ್ಸಿಯಂ ಹೀರಿಕೊಳ್ಳಲು ಸಹಾಯ ಮಾಡುತ್ತದೆ ಮತ್ತು ಮೂಳೆಗಳ ಆರೋಗ್ಯವನ್ನು ಬೆಂಬಲಿಸುತ್ತದೆ."
+    },
     # Add all your other rule-based terms here following the same format
 }
