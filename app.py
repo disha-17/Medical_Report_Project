@@ -221,53 +221,41 @@ if "extracted_report_text" in st.session_state:
                             f"{terms_label}: {term_count}",
                         "",
                     ]
-                    for item in explanations:
-                        report_lines.append(item.replace("**", ""))
-                        if enable_demo_hallucination:
-                            report_lines.append("")
-                            report_lines.append(
-                                TEXT.get(
-                                    "demo_hallucination_note",
-                                    "[DEMO ONLY] Simulated extra note: verify values with a doctor.",
+                        for item in explanations:
+                            report_lines.append(item.replace("**", ""))
+                            if enable_demo_hallucination:
+                                report_lines.append("")
+                                report_lines.append(
+                                    TEXT.get(
+                                        "demo_hallucination_note",
+                                        "[DEMO ONLY] Simulated extra note: verify values with a doctor.",
+                                    )
                                 )
-                            )
-                            download_text = "\n".join(report_lines)
-                            st.download_button(
-                                TEXT.get("download_btn", "📥 Download Simplified Report"),
-                                data=download_text,
-                                file_name=f"simplified_report_{language.lower()}.txt",
-                                mime="text/plain",
-                                key="download_report_btn",
-                            )
-                            report_lines.append(
-                                TEXT.get(
-                                    "demo_hallucination_note",
-                                    "[DEMO ONLY] Simulated extra note: verify values with a doctor.",
-                                )
-                            )
-                            simplified_text = "\n".join(report_lines)
-                            # Button 1: Selected language
-        st.download_button(
-            TEXT.get("download_btn", "📥 Download Simplified Report"),
-            data=simplified_text,
-            file_name=f"simplified_report_{language.lower()}.txt",
-            mime="text/plain",
-            key="download_report_lang_btn",
-        )
-        # Button 2: English version (different text + different key)
-english_explanations, english_count = simplify_report(edited_text, "English")
-english_simplified_text = "\n".join(
-    [
-        f"Simplified Medical Report (English)",
-        f"Medical Terms Found: {english_count}",
-        "",
-        *[item.replace("**", "") for item in english_explanations],
-    ]
-)
-st.download_button(
-    "📥 Download English Copy",
-    data=english_simplified_text,
-    file_name="simplified_report_english.txt",
-    mime="text/plain",
-    key="download_report_en_btn",
-)
+                                download_text = "\n".join(report_lines)
+                                # Button 1: Selected language
+                st.download_button(
+                    TEXT.get("download_btn", "📥 Download Simplified Report"),
+                    data=download_text,
+                    file_name=f"simplified_report_{language.lower()}.txt",
+                    mime="text/plain",
+                    key="download_report_lang_btn",
+                )
+                # Button 2: English copy
+            report_text = st.session_state.get("edited_report_text", "").strip()
+            if report_text:
+                english_explanations, english_count = simplify_report(report_text, "English")
+                english_simplified_text = "\n".join(
+                    [
+                        "Simplified Medical Report (English)",
+                        f"Medical Terms Found: {english_count}",
+                        "",
+                        *[item.replace("**", "") for item in english_explanations],
+                    ]
+                )
+                st.download_button(
+                    "📥 Download English Copy",
+                    data=english_simplified_text,
+                    file_name="simplified_report_english.txt",
+                    mime="text/plain",
+                    key="download_report_en_btn",
+                )
