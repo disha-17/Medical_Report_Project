@@ -28,7 +28,7 @@ enable_demo_hallucination = st.sidebar.checkbox(
     help="Educational stress-test only; does not change real rule-based output.",
 )
 
-st.title("🩺 " + TEXT["title"])
+st.title("🩺 Medical Report Simplifier with Hallucination Checks")
 st.write(TEXT["subtitle"])
 
 st.markdown(
