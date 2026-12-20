@@ -122,6 +122,9 @@ st.markdown(
         box-shadow: 0 8px 24px rgba(7, 86, 107, 0.07);
         margin-bottom: 16px;
     }
+    .panel-card:empty {
+        display: none !important;
+    }
     .panel-label {
         font-size: 0.78rem;
         font-weight: 700;
@@ -145,11 +148,23 @@ st.markdown(
         border-radius: 12px !important;
     }
     div[data-testid="stMetric"] {
-        background: rgba(255, 255, 255, 0.92);
+        background: rgba(255, 255, 255, 0.94);
         border: 1px solid #C5E2EC;
         border-radius: 14px;
         padding: 14px 16px;
         box-shadow: 0 6px 18px rgba(7, 86, 107, 0.06);
+    }
+    div[data-testid="stMetric"],
+    div[data-testid="stMetric"] label,
+    div[data-testid="stMetric"] [data-testid="stMetricValue"],
+    div[data-testid="stMetric"] [data-testid="stMetricDelta"] {
+        color: #0F3B4A !important;
+        -webkit-text-fill-color: #0F3B4A !important;
+    }
+    div[data-testid="stMetric"] label {
+        color: #3A6473 !important;
+        -webkit-text-fill-color: #3A6473 !important;
+        font-weight: 600 !important;
     }
     </style>
     """,
@@ -298,7 +313,10 @@ def build_report_text(
     return "\n".join(lines)
 
 
-show_hero_split = "last_report_result" not in st.session_state and "extracted_report_text" not in st.session_state
+show_hero_split = (
+    "last_report_result" not in st.session_state
+    and "extracted_report_text" not in st.session_state
+)
 
 if show_hero_split:
     left_col, right_col = st.columns([1.05, 1.15], gap="large")
@@ -335,7 +353,10 @@ if uploaded_file is not None:
             st.error(f"❌ Extraction Error: {e}")
 
 if "extracted_report_text" in st.session_state:
-    st.markdown('<div class="panel-card"><div class="panel-label">Review & Edit Extracted Text</div>', unsafe_allow_html=True)
+    st.markdown(
+        '<div class="panel-card"><div class="panel-label">Review & Edit Extracted Text</div>',
+        unsafe_allow_html=True,
+    )
     edited_text = st.text_area(
         "Fix any OCR typos before simplifying",
         value=st.session_state["extracted_report_text"],
@@ -388,70 +409,4 @@ if result:
         localized_explanations, localized_count = simplify_report(report_text, language)
     else:
         localized_explanations = result["explanations"]
-        localized_count = result["term_count"]
-
-    download_text = build_report_text(
-        language,
-        localized_count,
-        localized_explanations,
-        include_demo_note=result["demo_note"],
-    )
-
-    report_type = result["report_type"]
-    confidence = result["confidence"]
-    body_part = result["body_part"]
-
-    st.subheader("📋 Report Analysis")
-    label = (
-        f"{body_part} {report_type}"
-        if report_type in ["X-ray", "MRI", "CT Scan"] and body_part != "Unknown"
-        else report_type
-    )
-    st.success(f"🩺 Detected Report: {label}")
-
-    m1, m2, m3 = st.columns(3)
-    m1.metric("Confidence Score", f"{confidence}%")
-    m2.metric("Words", result["word_count"])
-    m3.metric(TEXT.get("terms_found_label", "Medical Terms Found"), localized_count)
-
-    st.markdown('<div class="panel-card">', unsafe_allow_html=True)
-    st.subheader("📊 Report Status")
-    for status in result["statuses"]:
-        st.write(status)
-    st.markdown("</div>", unsafe_allow_html=True)
-
-    st.markdown('<div class="panel-card">', unsafe_allow_html=True)
-    st.subheader(TEXT.get("results_header", "Simplified Explanation"))
-    for item in localized_explanations:
-        st.markdown(item)
-    st.markdown("</div>", unsafe_allow_html=True)
-
-    st.markdown('<div class="panel-card">', unsafe_allow_html=True)
-    st.subheader("Basic Number Check")
-    if result["warnings"]:
-        st.warning("Numbers not in original report: " + ", ".join(result["warnings"]))
-    else:
-        st.success("No unsupported numbers detected.")
-    st.markdown("</div>", unsafe_allow_html=True)
-
-    dl1, dl2 = st.columns(2)
-    with dl1:
-        st.download_button(
-            TEXT.get("download_btn", "📥 Download Simplified Report"),
-            data=download_text,
-            file_name=f"simplified_report_{language.lower().split()[0]}.txt",
-            mime="text/plain",
-            key="download_report_lang_btn",
-            use_container_width=True,
-        )
-    with dl2:
-        st.download_button(
-            "📥 Download English Copy",
-            data=result["english_simplified_text"],
-            file_name="simplified_report_english.txt",
-            mime="text/plain",
-            key="download_report_en_btn",
-            use_container_width=True,
-        )
-
-st.caption(TEXT.get("disclaimer", ""))
+        localized_count = result["
