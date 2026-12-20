@@ -145,11 +145,15 @@ def simplify_report(text: str, lang: str) -> tuple[list[str], int]:
         pattern = r"\b" + re.escape(term) + r"\b"
         if re.search(pattern, lower_text):
             match_count += 1
-            exp = lang_terms.get(term, default_exp)
+            exp = lang_terms.get(term) or default_exp
             results.append(f"**{term.title()}:** {exp}")
 
     if not results:
-        results.append("No known medical terms were found.")
+        no_match_msg = UI_TEXT.get(lang, {}).get(
+            "no_terms_found",
+            "No known medical terms were found.",
+        )
+        results.append(no_match_msg)
 
     return results, match_count
 
@@ -180,7 +184,9 @@ if "extracted_report_text" in st.session_state:
         "Fix any OCR typos before simplifying",
         value=st.session_state["extracted_report_text"],
         height=220,
+        key="edited_report_textarea",
     )
+    st.session_state["edited_report_text"] = edited_text
 
     if st.button("Simplify Medical Report"):
         if not edited_text.strip():
@@ -188,74 +194,102 @@ if "extracted_report_text" in st.session_state:
         else:
             report_type, confidence = detect_report_type(edited_text)
             body_part = detect_body_part(edited_text)
-
-            st.subheader("📋 Report Analysis")
-            label = f"{body_part} {report_type}" if report_type in ["X-ray", "MRI", "CT Scan"] and body_part != "Unknown" else report_type
-            st.success(f"🩺 Detected Report: {label}")
-            st.info(f"Confidence Score: {confidence}%")
-            st.write(f"**🔤 Words:** {len(edited_text.split())}")
-
-            st.subheader("📊 Report Status")
-            for status in check_report_status(edited_text):
-                st.write(status)
-
+            statuses = check_report_status(edited_text)
             explanations, term_count = simplify_report(edited_text, language)
-            st.subheader("Simplified Explanation")
-            st.write(f"**🩺 Medical Terms Found:** {term_count}")
+
+            simplified_check_text = "\n".join(item.replace("**", "") for item in explanations)
+            if enable_demo_hallucination:
+                simplified_check_text += "\n[DEMO ONLY] Simulated extra note: verify values with a doctor."
+
+            warnings = check_numbers(edited_text, simplified_check_text)
+
+            report_heading = TEXT.get("simplified_report_heading", "Simplified Medical Report")
+            terms_label = TEXT.get("terms_found_label", "Medical Terms Found")
+            report_lines = [
+                f"{report_heading} ({language})",
+                f"{terms_label}: {term_count}",
+                "",
+            ]
             for item in explanations:
-                
-                st.markdown(item)
-                simplified_text = "\n".join(item.replace("**", "") for item in explanations)
-                if enable_demo_hallucination:
-                    simplified_text += "\n[DEMO ONLY] Simulated extra note: verify values with a doctor."
-                    warnings = check_numbers(edited_text, simplified_text)
-                    st.subheader("Basic Number Check")
-                    if warnings:
-                        st.warning("Numbers not in original report: " + ", ".join(warnings))
-                    else:
-                        st.success("No unsupported numbers detected.")
-                        report_heading = TEXT.get("simplified_report_heading", "Simplified Medical Report")
-                        terms_label = TEXT.get("terms_found_label", "Medical Terms Found")
-                        report_lines = [
-                            f"{report_heading} ({language})",
-                            f"{terms_label}: {term_count}",
-                        "",
-                    ]
-                        for item in explanations:
-                            report_lines.append(item.replace("**", ""))
-                            if enable_demo_hallucination:
-                                report_lines.append("")
-                                report_lines.append(
-                                    TEXT.get(
-                                        "demo_hallucination_note",
-                                        "[DEMO ONLY] Simulated extra note: verify values with a doctor.",
-                                    )
-                                )
-                                download_text = "\n".join(report_lines)
-                                # Button 1: Selected language
-                st.download_button(
-                    TEXT.get("download_btn", "📥 Download Simplified Report"),
-                    data=download_text,
-                    file_name=f"simplified_report_{language.lower()}.txt",
-                    mime="text/plain",
-                    key="download_report_lang_btn",
+                report_lines.append(item.replace("**", ""))
+
+            if enable_demo_hallucination:
+                report_lines.append("")
+                report_lines.append(
+                    TEXT.get(
+                        "demo_hallucination_note",
+                        "[DEMO ONLY] Simulated extra note: verify values with a doctor.",
+                    )
                 )
-                # Button 2: English copy
-            report_text = st.session_state.get("edited_report_text", "").strip()
-            if report_text:
-                english_explanations, english_count = simplify_report(report_text, "English")
-                english_simplified_text = "\n".join(
-                    [
-                        "Simplified Medical Report (English)",
-                        f"Medical Terms Found: {english_count}",
-                        "",
-                        *[item.replace("**", "") for item in english_explanations],
-                    ]
-                )
-                st.download_button(
-                    "📥 Download English Copy",
-                    data=english_simplified_text,
-                    file_name="simplified_report_english.txt",
-                    mime="text/plain",
-                    key="download_report_en_btn",
-                )
+
+            download_text = "\n".join(report_lines)
+
+            english_explanations, english_count = simplify_report(edited_text, "English")
+            english_simplified_text = "\n".join(
+                [
+                    "Simplified Medical Report (English)",
+                    f"Medical Terms Found: {english_count}",
+                    "",
+                    *[item.replace("**", "") for item in english_explanations],
+                ]
+            )
+
+            st.session_state["last_report_result"] = {
+                "report_type": report_type,
+                "confidence": confidence,
+                "body_part": body_part,
+                "word_count": len(edited_text.split()),
+                "statuses": statuses,
+                "explanations": explanations,
+                "term_count": term_count,
+                "warnings": warnings,
+                "download_text": download_text,
+                "english_simplified_text": english_simplified_text,
+            }
+
+result = st.session_state.get("last_report_result")
+if result:
+    report_type = result["report_type"]
+    confidence = result["confidence"]
+    body_part = result["body_part"]
+
+    st.subheader("📋 Report Analysis")
+    label = (
+        f"{body_part} {report_type}"
+        if report_type in ["X-ray", "MRI", "CT Scan"] and body_part != "Unknown"
+        else report_type
+    )
+    st.success(f"🩺 Detected Report: {label}")
+    st.info(f"Confidence Score: {confidence}%")
+    st.write(f"**🔤 Words:** {result['word_count']}")
+
+    st.subheader("📊 Report Status")
+    for status in result["statuses"]:
+        st.write(status)
+
+    st.subheader("Simplified Explanation")
+    st.write(f"**🩺 Medical Terms Found:** {result['term_count']}")
+    for item in result["explanations"]:
+        st.markdown(item)
+
+    st.subheader("Basic Number Check")
+    if result["warnings"]:
+        st.warning("Numbers not in original report: " + ", ".join(result["warnings"]))
+    else:
+        st.success("No unsupported numbers detected.")
+
+    st.download_button(
+        TEXT.get("download_btn", "📥 Download Simplified Report"),
+        data=result["download_text"],
+        file_name=f"simplified_report_{language.lower()}.txt",
+        mime="text/plain",
+        key="download_report_lang_btn",
+    )
+
+    st.download_button(
+        "📥 Download English Copy",
+        data=result["english_simplified_text"],
+        file_name="simplified_report_english.txt",
+        mime="text/plain",
+        key="download_report_en_btn",
+    )
