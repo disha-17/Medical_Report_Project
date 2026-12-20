@@ -1,5 +1,7 @@
 import io
 import re
+from pathlib import Path
+
 import fitz
 import pytesseract
 import streamlit as st
@@ -10,8 +12,11 @@ from report_detector import detect_body_part, detect_report_type
 from report_status import check_report_status
 from translations.translations import TERM_EXPLANATIONS, UI_TEXT
 
+APP_TITLE = "Medical Report Simplifier with Hallucination Checks"
+DEMO_IMAGE_PATH = Path("assets/demo_report.png")
+
 st.set_page_config(
-    page_title="Medical Report Simplifier with Hallucination Checks",
+    page_title=APP_TITLE,
     page_icon="app_icon.png",
     layout="wide",
 )
@@ -28,7 +33,7 @@ enable_demo_hallucination = st.sidebar.checkbox(
     help="Educational stress-test only; does not change real rule-based output.",
 )
 
-st.title("🩺 Medical Report Simplifier with Hallucination Checks")
+st.title("🩺 " + APP_TITLE)
 st.write(TEXT["subtitle"])
 
 st.markdown(
@@ -46,6 +51,18 @@ st.markdown(
         border: 2px dashed #168A9B;
         border-radius: 16px;
         padding: 20px;
+    }
+    div[data-testid="stFileUploaderDropzone"] {
+        background: #F4FBFD !important;
+        color: #164E63 !important;
+        border: 1.5px solid #9BD0DF !important;
+        border-radius: 12px !important;
+    }
+    div[data-testid="stFileUploaderDropzone"] button {
+        background: #087E8B !important;
+        color: #FFFFFF !important;
+        border: none !important;
+        border-radius: 8px !important;
     }
     .stDownloadButton > button {
         background-color: #087E8B !important;
@@ -67,6 +84,22 @@ st.markdown(
         background-color: #EAF6FB !important;
         border: 1px solid #70B6CA !important;
         border-radius: 12px !important;
+    }
+    .demo-card {
+        background: rgba(255, 255, 255, 0.85);
+        border: 1px solid #B7DCE8;
+        border-radius: 16px;
+        padding: 16px 20px;
+        margin-top: 18px;
+        box-shadow: 0 8px 24px rgba(7, 86, 107, 0.08);
+    }
+    .demo-label {
+        font-size: 0.85rem;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: #087E8B;
+        margin-bottom: 8px;
     }
     </style>
     """,
@@ -210,6 +243,15 @@ uploaded_file = st.file_uploader(
     key="medical_report_upload",
 )
 
+if uploaded_file is None and "last_report_result" not in st.session_state and DEMO_IMAGE_PATH.exists():
+    st.markdown('<div class="demo-card"><div class="demo-label">Sample Preview</div>', unsafe_allow_html=True)
+    st.image(
+        str(DEMO_IMAGE_PATH),
+        caption="Sample simplified output & hallucination check view (upload a file above to analyze yours).",
+        use_container_width=True,
+    )
+    st.markdown("</div>", unsafe_allow_html=True)
+
 if uploaded_file is not None:
     if st.button("Extract Text for Review"):
         try:
@@ -266,7 +308,6 @@ if "extracted_report_text" in st.session_state:
 
 result = st.session_state.get("last_report_result")
 if result:
-    # Recompute localized explanations on language switch so changing the sidebar updates immediately
     report_text = st.session_state.get("edited_report_text", "").strip()
     if report_text:
         localized_explanations, localized_count = simplify_report(report_text, language)
@@ -325,3 +366,5 @@ if result:
         mime="text/plain",
         key="download_report_en_btn",
     )
+
+st.caption(TEXT.get("disclaimer", ""))
